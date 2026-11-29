@@ -4,7 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/stylesheet.css">
+    <script src="js/script.js"></script>
     <title>Videojuegos para la Educación</title>
 </head>
 
@@ -13,126 +14,189 @@
 <header>
   <p>Juega y aprende</p>
       <nav>
-        <ul>
+        <ul class="list">
           <li><a href="index.html">Inicio</a></li>
           <li><a href="#por-que">¿Por qué?</a></li>
-          <li><a href="#videojuegos">juegos!</a></li>
-          <li><a href="#padres">Padres</a></li>
-          <li><a href="#maestros">Maestros</a></li>
-          <li><a href="#estudiantes">Estudiantes</a></li>
+          <li><a href="#videojuegos">¡Juegos!</a></li>
+          <li><a href="#info-dropdown">Info</a></li>
+          <li><a href="#referencias">Referencias</a></li>
         </ul>
       </nav>
 </header>
 
-<hr>
-
 <!--Contenido principal-->
 <main id="contenido-principal">
     <section id="gancho">
-    <h2>Jugando tambien se aprende</h2>
-    <p>En esta pagina demostrare y explicare como los videojuegos pueden ser herramientas efectivas para el aprendizaje dentro de todos los rangos de edad.</p>
-    </section>
-
-<hr>
+    <h2>Jugando también se aprende</h2>
+    <p>En esta página demostraré y explicaré cómo los videojuegos pueden ser herramientas efectivas para el aprendizaje dentro de todos los rangos de edad.</p>
+</section>
 
 <section id="por-que">
-    <h2>¿Por que los videojuegos son utiles en la educacion?</h2>
-    <p>Los videojuegos pueden ser una herramienta educativa la cual utilizada correctamente 
-        puede mejorar el aprendizaje y la motivación de los estudiantes dentro de un salon de clase. 
-        Pueden ser utilizados para enseñar habilidades cognitivas, sociales y emocionales.</p>
-</section>
+    <h2>¿Por qué los videojuegos son útiles en la educación?</h2>
+    <p>Cuatro destrezas que fortaleces mientras juegas:</p>
 
 <!--Destrezas-->
 <div class="destrezas">
-    <div>
-    <h3>Pensamiento lógico y crítico</h3>
-    <p>Placeholder</p>
-    </div>
-    
-        <div>
-        <h3>Solución de problemas</h3>
-        <p>Placeholder</p>
-        </div>
+  <div>
+    <h3>Razonamiento y estrategia</h3>
+    <p>Muchos juegos requieren el análisis de reglas, la planificación con anticipación y
+        el cambio de estrategia cuando algo no funciona. 
+        Según un álisis de la Asociación Americana de Psicología,
+        jugar puede fortalecer habilidades como el razonamiento,
+        la memoria y la percepción
+        <a href="#referencias">(Bowen, 2014)</a>.</p>
+</div>
 
-        <div>
-        <h3>Retencion de información</h3>
-        <p>Placeholder</p>
-        </div>
+    <div>
+     <h3>Solución de problemas</h3>
+     <p>Los juegos de estrategia obligan al jugador a pensar antes de actuar,
+        hay que probar ideas, comparar opciones y aprender de cada intento.
+        En un estudio con 1,492 adolescentes durante cuatro años, quienes jugaban más
+        videojuegos de estrategia se reportaron mejores habilidades para resolver
+        problemas
+        <a href="#referencias">(Adachi y Willoughby, 2013)</a>.</p>
+     </div>
+
+    <div>
+     <h3>Retención de información</h3>
+     <p>Un análisis de varios estudios encontró que los juegos diseñados para
+        aprender fueron más efectivos que la enseñanza tradicional, tanto en el
+        aprendizaje como en la retención
+        <a href="#referencias">(Wouters et al., 2013)</a>.
+    </div>
 
     <div>
     <h3>Creatividad</h3>
-    <p>Placeholder</p>
+    <p>En un estudio con casi 500 niños de 12 años, quienes jugaban más videojuegos
+        fueron más creativos al dibujar y escribir historias. Otros usos de la
+        tecnología, como el internet o el celular, no mostraron esa relación
+        <a href="#referencias">(Jackson et al., 2012)</a>.</p>
     </div>
-</div>
+  </div>
+</section>
 
 <hr>
 
 <!--Videojuegos-->
 <section id="videojuegos">
     <h2>¡Aprende jugando!</h2>
-    <p>Placeholder</p>
 
 <!--Videojuego#1-->
 <article class="videojuego">
-    <h3>Videojuego 1</h3>
-        <p>Descripción del videojuego 1</p>
-        <p>Placeholder</p>
-        <p>Placeholder</p>
+    <h3>Ajedrez</h3>
+        <p>Juega contra uno de los mejores algoritmos de ajedrez del mundo. Crea estrategias, planifica antes y analiza tus errores para mejorar.</p>
         <div class="pantalla">
-        <iframe width="" height="" src=""></iframe>
+        <iframe src="video-juegos/Chess/chess-all-in-one.html" allowfullscreen></iframe>
+        <span class="fullscreen-icon" aria-label="Pantalla completa">&#x26F6;</span>
     </div>
 </article>
 
 <!--Videojuego#2-->
 <article class="videojuego">
-    <h3>Videojuego 2</h3>
-        <p>Descripción del videojuego 2</p>
-        <p>Placeholder</p>
-        <p>Placeholder</p>
+    <h3>Destranca</h3>
+        <p>Desliza los bloques para abrirle el camino al bloque azul. Una manera simple pero efectiva para fortalecer la habilidad de resolución de problemas.</p>
         <div class="pantalla">
-        <iframe width="" height="" src=""></iframe>
+        <iframe src="video-juegos/slide-out/Slide Out – Sliding Block Puzzle.html" allowfullscreen></iframe>
+        <span class="fullscreen-icon" aria-label="Pantalla completa">&#x26F6;</span>
     </div>
 </article>
 
 <!--Videojuego#3-->
 <article class="videojuego">
-    <h3>Videojuego 3</h3>
-        <p>Descripción del videojuego 3</p>
-        <p>Placeholder</p>
-        <p>Placeholder</p>
+    <h3>Memoria HTML</h3>
+        <p>Memoriza las cartas y emparéjalas. Con cada repetición estudias y aprendes sobre el tema deseado.</p>
         <div class="pantalla">
-        <iframe width="" height="" src=""></iframe>
+        <iframe src="video-juegos/memoria/memoria-html.html" allowfullscreen></iframe>
+        <span class="fullscreen-icon" aria-label="Pantalla completa">&#x26F6;</span>
     </div>
 </article>
 
 <!--Videojuego#4-->
 <article class="videojuego">
-    <h3>Videojuego 4</h3>
-        <p>Descripción del videojuego 4</p>
-        <p>Placeholder</p>
-        <p>Placeholder</p>
+    <h3>Programa de Stop Motion</h3>
+        <p>Dibuja cuadro por cuadro y crea tu animación. De esta manera puedes practicar la creatividad.</p>
         <div class="pantalla">
-        <iframe width="" height="" src=""></iframe>
+        <iframe src="video-juegos/stop-motion/stop-motion.html" allowfullscreen></iframe>
+        <span class="fullscreen-icon" aria-label="Pantalla completa">&#x26F6;</span>
     </div>
 </article>
 </section>
 
 <hr>
 
-<!--Info-->
-<section id="padres">
-    <h3>Para padres</h3>
-    <p>Placeholder</p>
-</section>
+<!--Info dropdown-->
+<div class="dropdown-container" id="info-dropdown">
+    <h2>Información</h2>
 
-<section id="maestros">
-    <h3>Para maestros</h3>
-    <p>Placeholder</p>
-</section>
+    <details class="dropdown-item">
+        <summary>Para padres</summary>
+        <div class="dropdown-content">
+            <p>Los videojuegos no tienen que ser solo motivo de preocupación, los estudios
+                señalan que existen beneficios cognitivos, emocionales y sociales
+                <a href="#referencias">(Granic et al., 2014)</a>.
+                <br><br>
+                <strong>Usted puede ayudar a que su hijo o hija los aproveche:</strong></p>
+            <ul>
+                <li>Juegue con su hijo o hija de vez en cuando y pregúntele qué aprendió.</li>
+                <li>Elija juegos apropiados para su edad y que fomenten pensar, planificar o crear.</li>
+                <li>Establezca horarios y mantenga un equilibrio con el estudio, el descanso y la actividad física.</li>
+            </ul>
+        </div>
+    </details>
 
-<section id="estudiantes">
-    <h3>Para estudiantes</h3>
-    <p>Placeholder</p>
+    <details class="dropdown-item">
+        <summary>Para maestros</summary>
+        <div class="dropdown-content">
+            <p>Un análisis de varios estudios encontró que los juegos educativos
+                lograron mejores resultados de aprendizaje y retención que la enseñanza
+                tradicional <a href="#referencias">(Wouters et al., 2013)</a>. 
+                <br><br>
+                <strong>Para usarlos en el salón de clases:</strong></p>
+            <ul>
+                <li>Define primero el objetivo de aprendizaje y luego escoje el juego.</li>
+                <li>Pruebe el juego antes de usarlo con los estudiantes.</li>
+                <li>Dedique unos minutos después de jugar para conversar sobre lo que se aprendio.</li>
+            </ul>
+        </div>
+    </details>
+
+    <details class="dropdown-item">
+        <summary>Para estudiantes</summary>
+        <div class="dropdown-content">
+            <p>Cuando juegas, practicas sin darte cuenta, pruebas ideas, te equivocas y
+                vuelves a intentarlo. Los autores de una revisión de la Asociación Americana
+                de Psicología plantean que aprender a manejar el fracaso en un juego puede
+                ayudarte a desarrollar resiliencia<a href="#referencias">(American Psychological Association, 2013)</a>. 
+                <br><br>
+                <strong>Para sacarle más provecho:</strong></p>
+            <ul>
+                <li>Después de jugar, piensa qué estrategia funcionó y cuál no.</li>
+                <li>Intenta explicarle a alguien lo que aprendiste en el juego.</li>
+                <li>Combina los juegos con tus tareas de manera que complementen tus estudios.</li>
+            </ul>
+        </div>
+    </details>
+</div>
+
+<hr>
+
+<section id="referencias">
+    <h2>Referencias</h2>
+    <ul>
+        <li>Adachi, P. J. C., &amp; Willoughby, T. (2013). More than just fun and games: The longitudinal relationships between strategic video games, self-reported problem solving skills, and academic grades. <em>Journal of Youth and Adolescence, 42</em>(7), 1041–1052. <a href="https://doi.org/10.1007/s10964-013-9913-9">https://doi.org/10.1007/s10964-013-9913-9</a></li>
+
+        <li>American Psychological Association. (2013, November 25). <em>Video games play may provide learning, health, social benefits</em> [Press release]. <a href="https://www.apa.org/news/press/releases/2013/11/video-games">https://www.apa.org/news/press/releases/2013/11/video-games</a></li>
+
+        <li>Bowen, L. (2014, February 1). Video game play may provide learning, health, social benefits, review finds. <em>Monitor on Psychology, 45</em>(2). <a href="https://www.apa.org/monitor/2014/02/video-game">https://www.apa.org/monitor/2014/02/video-game</a></li>
+
+        <li>Clark, D. B., Tanner-Smith, E. E., &amp; Killingsworth, S. S. (2016). Digital games, design, and learning: A systematic review and meta-analysis. <em>Review of Educational Research, 86</em>(1), 79–122. <a href="https://doi.org/10.3102/0034654315582065">https://doi.org/10.3102/0034654315582065</a></li>
+
+        <li>Granic, I., Lobel, A., &amp; Engels, R. C. M. E. (2014). The benefits of playing video games. <em>American Psychologist, 69</em>(1), 66–78. <a href="https://doi.org/10.1037/a0034857">https://doi.org/10.1037/a0034857</a></li>
+
+        <li>Jackson, L. A., Witt, E. A., Games, A. I., Fitzgerald, H. E., von Eye, A., &amp; Zhao, Y. (2012). Information technology use and creativity: Findings from the Children and Technology Project. <em>Computers in Human Behavior, 28</em>(2), 370–376. <a href="https://doi.org/10.1016/j.chb.2011.10.006">https://doi.org/10.1016/j.chb.2011.10.006</a></li>
+
+        <li>Wouters, P., van Nimwegen, C., van Oostendorp, H., &amp; van der Spek, E. D. (2013). A meta-analysis of the cognitive and motivational effects of serious games. <em>Journal of Educational Psychology, 105</em>(2), 249–265. <a href="https://doi.org/10.1037/a0031311">https://doi.org/10.1037/a0031311</a></li>
+    </ul>
 </section>
 </main>
 
@@ -140,8 +204,16 @@
 
 <!--Pie de pagina-->
 <footer>
-    <p>&copy;</p>
+    <p>&copy; 2026 Sebastian Ramos</p>
 </footer>
+
+
 
 </body>
 </html>
+
+<!--Declaración de transparencia de IA-->
+<!--1.Todos los juegos fueron creados por el modelo Claude de Anthropic, y su uso o descarga es completamente open source-->
+<!--2.La optimización para dispositivos moviles fue generado por el modelo Claude de Anthropic-->
+<!--3.La sección "dropdown-content" fue facilitada por el modelo local Qwen 3.6 35b de Alibaba-->
+<!--4.El script de pantalla completa fue generado por el modelo local Qwen 3.6 35b de Alibaba-->

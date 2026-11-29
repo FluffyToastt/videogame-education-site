@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chess vs Stockfish</title>
+<style>
+  :root {
+    --bg: #17233f;
+    --panel: #f2c985;
+    --text: #f6ead2;
+    --muted: #d9c19a;
+    --light: #efd5a5;
+    --dark: #a3703d;
+    --select: #f2c14e;
+    --move: rgba(43, 23, 10, .35);
+    --last: rgba(242, 193, 78, .45);
+    --check: #d94f4f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: radial-gradient(circle at 30% 10%, #22325a, #17233f); color: var(--text);
+    font-family: "Trebuchet MS", system-ui, sans-serif;
+    display: flex; justify-content: center; padding: 16px;
+  }
+  .game { width: 100%; max-width: 520px; }
+  h1 { font-size: 1.4rem; margin: 4px 0 12px; font-weight: 600; }
+  .status { color: #4a2c10; border: 2px solid #8a5424; font-weight: 600;
+    background: var(--panel); border-radius: 8px; padding: 10px 14px;
+    margin-bottom: 12px; min-height: 44px; display: flex; align-items: center;
+  }
+  #board {
+    display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr));
+    width: 100%; aspect-ratio: 1; border-radius: 6px; overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  .sq {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: min(9vw, 46px); line-height: 1; min-width: 0; min-height: 0; overflow: hidden;
+  }
+  .sq.l { background: var(--light); }
+  .sq.d { background: var(--dark); }
+  .sq.last::before { content: ""; position: absolute; inset: 0; background: var(--last); }
+  .sq.sel { box-shadow: inset 0 0 0 4px var(--select); }
+  .sq.check { box-shadow: inset 0 0 0 4px var(--check); }
+  .sq.hint::after {
+    content: ""; position: absolute; width: 28%; height: 28%;
+    border-radius: 50%; background: var(--move);
+  }
+  .sq.hint.cap::after { width: 90%; height: 90%; background: none; border: 4px solid var(--move); }
+  .piece { position: relative; z-index: 1; pointer-events: none; }
+  .piece.w { color: #fff6e0; text-shadow: 0 0 2px #2b170a, 0 0 2px #2b170a, 0 1px 1px #2b170a; }
+  .piece.b { color: #2b170a; text-shadow: 0 0 1px rgba(255,235,200,.6); }
+  .coord {
+    position: absolute; font-size: 10px; opacity: .65; pointer-events: none;
+    font-family: system-ui, sans-serif;
+  }
+  .coord.r { top: 2px; left: 3px; }
+  .coord.f { bottom: 1px; right: 3px; }
+  .sq.l .coord { color: var(--dark); }
+  .sq.d .coord { color: var(--light); }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+  button, select {
+    background: var(--panel); color: #4a2c10; border: 2px solid #8a5424; font-weight: 700;
+    border-radius: 12px; padding: 9px 14px; font: inherit; font-weight: 700; cursor: pointer;
+  }
+  button:hover { background: #f7d79f; border-color: #4a2c10; }
+  button:focus-visible, select:focus-visible, .sq:focus-visible { outline: 3px solid var(--select); outline-offset: 1px; }
+  label { color: var(--muted); font-size: .9rem; display: flex; gap: 6px; align-items: center; }
+  .moves { border: 2px solid #8a5424;
+    margin-top: 12px; background: var(--panel); border-radius: 8px; padding: 10px 14px;
+    font-size: .9rem; color: #4a2c10; max-height: 110px; overflow-y: auto; line-height: 1.6;
+  }
+  .promo {
+    position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none;
+    align-items: center; justify-content: center; z-index: 10;
+  }
+  .promo.open { display: flex; }
+  .promo div { background: var(--panel); padding: 16px; border-radius: 10px; display: flex; gap: 10px; }
+  .promo button { font-size: 2.2rem; padding: 6px 14px; background: var(--light); color: #151515; }
+</style>
+</head>
+<body>
+<main class="game">
+  <h1>Chess vs Stockfish</h1>
+  <div class="status" id="status" role="status" aria-live="polite">Loading engine…</div>
+  <div id="board" aria-label="Chess board"></div>
+  <div class="controls">
+    <button id="newBtn">New game</button>
+    <button id="undoBtn">Undo</button>
+    <button id="flipBtn">Flip board</button>
+    <button id="muteBtn">Sound: on</button>
+    <label>Play as
+      <select id="side"><option value="w">White</option><option value="b">Black</option></select>
+    </label>
+    <label>Level
+      <select id="level">
+        <option value="2">Beginner</option>
+        <option value="8" selected>Casual</option>
+        <option value="14">Strong</option>
+        <option value="20">Maximum</option>
+      </select>
+    </label>
+  </div>
+  <div class="moves" id="moves">No moves yet.</div>
+</main>
+
+<div class="promo" id="promo"><div id="promoChoices"></div></div>
+
+<script>window.addEventListener("error",function(e){var s=document.getElementById("status");if(s)s.textContent="Error: "+(e.message||"a script failed to load");});</script>
+<!-- chess.js (rules) and Stockfish (engine) are embedded here by build.py -->
+<script>
+%%CHESS_JS%%
+</script>
+<script>const STOCKFISH_B64 = "%%STOCKFISH_B64%%";</script>
+<script>
+// ---------- CONFIG ----------
+
+
+// ---------- STATE ----------
+const game = new Chess();
+let playerColor = "w";
+let orientation = "w";
+let selected = null;
+let lastMove = null;
+let engine = null;
+let engineReady = false;
+let thinking = false;
+
+const GLYPH = { p: "♟", n: "♞", b: "♝", r: "♜", q: "♛", k: "♚" };
+const boardEl = document.getElementById("board");
+const statusEl = document.getElementById("status");
+const movesEl = document.getElementById("moves");
+
+
+// ---------- SOUND ----------
+// Sounds are synthesized (no files needed). To use your own audio files instead,
+// put file paths or links here, e.g. move: "sounds/move.mp3". Leave "" to use the built-in sound.
+const SOUND_URLS = { move: "", capture: "", check: "", castle: "", promote: "", end: "", start: "" };
+let soundOn = true;
+let actx = null;
+
+function audioCtx() {
+  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  if (actx && actx.state === "suspended") actx.resume();
+  return actx;
+}
+// Wood-like "thud": a short filtered noise click plus a falling low sine body
+function thud(delay, freq, dur, vol) {
+  const a = audioCtx(); if (!a) return;
+  const t = a.currentTime + delay;
+  const len = Math.floor(a.sampleRate * 0.04);
+  const buf = a.createBuffer(1, len, a.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+  const n = a.createBufferSource(); n.buffer = buf;
+  const bp = a.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = freq * 3; bp.Q.value = 1.2;
+  const ng = a.createGain(); ng.gain.value = vol;
+  n.connect(bp); bp.connect(ng); ng.connect(a.destination); n.start(t);
+  const o = a.createOscillator(); o.type = "sine";
+  o.frequency.setValueAtTime(freq, t);
+  o.frequency.exponentialRampToValueAtTime(freq * 0.5, t + dur);
+  const g = a.createGain();
+  g.gain.setValueAtTime(vol * 0.9, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+function tone(delay, freq, dur, vol) {
+  const a = audioCtx(); if (!a) return;
+  const t = a.currentTime + delay;
+  const o = a.createOscillator(); o.type = "triangle"; o.frequency.value = freq;
+  const g = a.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+function playSound(kind) {
+  if (!soundOn) return;
+  if (SOUND_URLS[kind]) { try { new Audio(SOUND_URLS[kind]).play(); } catch (e) {} return; }
+  switch (kind) {
+    case "move":    thud(0, 190, 0.09, 0.55); break;
+    case "capture": thud(0, 150, 0.13, 0.9); thud(0.045, 230, 0.07, 0.5); break;
+    case "castle":  thud(0, 190, 0.09, 0.55); thud(0.12, 170, 0.09, 0.55); break;
+    case "check":   thud(0, 180, 0.1, 0.6); tone(0.06, 880, 0.18, 0.18); break;
+    case "promote": thud(0, 190, 0.09, 0.55); tone(0.06, 660, 0.12, 0.15); tone(0.16, 990, 0.2, 0.15); break;
+    case "start":   thud(0, 170, 0.1, 0.5); thud(0.14, 210, 0.1, 0.5); break;
+    case "end":     tone(0, 523, 0.5, 0.18); tone(0, 392, 0.5, 0.15); tone(0.18, 330, 0.7, 0.15); break;
+  }
+}
+function soundFor(m) {
+  if (game.game_over()) return "end";
+  if (game.in_check()) return "check";
+  if (m.flags.includes("k") || m.flags.includes("q")) return "castle";
+  if (m.flags.includes("p")) return "promote";
+  if (m.flags.includes("c") || m.flags.includes("e")) return "capture";
+  return "move";
+}
+
+// ---------- ENGINE ----------
+function startEngine() {
+  try {
+    // Stockfish is embedded in this file; decode it and run it as a worker from a Blob.
+    const bin = atob(STOCKFISH_B64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const blob = new Blob([bytes], { type: "application/javascript" });
+    engine = new Worker(URL.createObjectURL(blob));
+    engine.onerror = (e) => { statusEl.textContent = "Engine error: " + (e.message || "could not start"); };
+    engine.onmessage = (e) => onEngineLine(typeof e.data === "string" ? e.data : "");
+    engine.postMessage("uci");
+  } catch (err) {
+    console.error(err);
+    statusEl.textContent = "Could not start Stockfish: " + err.message;
+  }
+}
+
+function onEngineLine(line) {
+  if (line === "uciok") {
+    applyLevel();
+    engine.postMessage("isready");
+  } else if (line === "readyok") {
+    engineReady = true;
+    render();
+    maybeEngineMove();
+  } else if (line.startsWith("bestmove")) {
+    if (!thinking) return;
+    thinking = false;
+    const mv = line.split(" ")[1];
+    if (!mv || mv === "(none)") { render(); return; }
+    const result = game.move({
+      from: mv.slice(0, 2), to: mv.slice(2, 4), promotion: mv[4] || undefined
+    });
+    if (result) { lastMove = { from: result.from, to: result.to }; playSound(soundFor(result)); }
+    render();
+  }
+}
+
+function applyLevel() {
+  const lvl = document.getElementById("level").value;
+  engine.postMessage("setoption name Skill Level value " + lvl);
+}
+
+function maybeEngineMove() {
+  if (!engineReady || game.game_over() || game.turn() === playerColor || thinking) return;
+  thinking = true;
+  render();
+  const lvl = +document.getElementById("level").value;
+  const time = 300 + lvl * 60; // ms: stronger levels think longer
+  engine.postMessage("position fen " + game.fen());
+  engine.postMessage("go movetime " + time);
+}
+
+// ---------- UI ----------
+function render() {
+  boardEl.innerHTML = "";
+  // chess.js 0.10.2 has no board(), so build the 8x8 grid (rank 8 first) with get()
+  const grid = [];
+  for (let r = 0; r < 8; r++) {
+    const row = [];
+    for (let c = 0; c < 8; c++) row.push(game.get("abcdefgh"[c] + (8 - r)));
+    grid.push(row);
+  }
+  const inCheck = game.in_check();
+  let kingSq = null;
+  if (inCheck) {
+    grid.forEach((row, r) => row.forEach((p, c) => {
+      if (p && p.type === "k" && p.color === game.turn()) kingSq = "abcdefgh"[c] + (8 - r);
+    }));
+  }
+  const targets = selected ? game.moves({ square: selected, verbose: true }) : [];
+
+  for (let i = 0; i < 64; i++) {
+    let r = Math.floor(i / 8), c = i % 8;
+    if (orientation === "b") { r = 7 - r; c = 7 - c; }
+    const name = "abcdefgh"[c] + (8 - r);
+    const piece = grid[r][c];
+    const el = document.createElement("div");
+    el.className = "sq " + ((r + c) % 2 === 0 ? "l" : "d");
+    el.dataset.sq = name;
+    el.tabIndex = 0;
+    if (lastMove && (name === lastMove.from || name === lastMove.to)) el.classList.add("last");
+    if (name === selected) el.classList.add("sel");
+    if (name === kingSq) el.classList.add("check");
+    const t = targets.find((m) => m.to === name);
+    if (t) { el.classList.add("hint"); if (piece || t.flags.includes("e")) el.classList.add("cap"); }
+    if (piece) {
+      const s = document.createElement("span");
+      s.className = "piece " + piece.color;
+      s.textContent = GLYPH[piece.type] + "\uFE0E";
+      el.appendChild(s);
+      el.setAttribute("aria-label", (piece.color === "w" ? "white " : "black ") + piece.type + " on " + name);
+    } else {
+      el.setAttribute("aria-label", name);
+    }
+    if (i % 8 === 0) { const x = document.createElement("span"); x.className = "coord r"; x.textContent = 8 - r; el.appendChild(x); }
+    if (i >= 56) { const x = document.createElement("span"); x.className = "coord f"; x.textContent = "abcdefgh"[c]; el.appendChild(x); }
+    el.addEventListener("click", () => onSquare(name));
+    el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSquare(name); } });
+    boardEl.appendChild(el);
+  }
+  updateStatus();
+  updateMoves();
+}
+
+function updateStatus() {
+  let msg;
+  if (!engineReady && !engine) msg = "Loading engine…";
+  else if (!engineReady) msg = "Starting engine…";
+  else if (game.in_checkmate()) msg = (game.turn() === playerColor ? "Checkmate. Stockfish wins." : "Checkmate. You win!");
+  else if (game.in_stalemate()) msg = "Draw by stalemate.";
+  else if (game.in_threefold_repetition()) msg = "Draw by repetition.";
+  else if (game.insufficient_material()) msg = "Draw: not enough material.";
+  else if (game.in_draw()) msg = "Draw.";
+  else if (thinking) msg = "Stockfish is thinking…";
+  else msg = game.turn() === playerColor ? "Your move" + (game.in_check() ? " (you are in check)" : "") : "Waiting for Stockfish…";
+  statusEl.textContent = msg;
+}
+
+function updateMoves() {
+  const h = game.history();
+  if (!h.length) { movesEl.textContent = "No moves yet."; return; }
+  let out = "";
+  h.forEach((m, i) => { out += (i % 2 === 0 ? (i / 2 + 1) + ". " : "") + m + " "; });
+  movesEl.textContent = out;
+  movesEl.scrollTop = movesEl.scrollHeight;
+}
+
+function onSquare(name) {
+  if (thinking || game.game_over() || game.turn() !== playerColor || !engineReady) return;
+  const piece = game.get(name);
+
+  if (selected) {
+    const legal = game.moves({ square: selected, verbose: true }).filter((m) => m.to === name);
+    if (legal.length) {
+      if (legal[0].flags.includes("p")) { askPromotion(selected, name); return; }
+      makePlayerMove(selected, name);
+      return;
+    }
+  }
+  selected = piece && piece.color === playerColor ? name : null;
+  render();
+}
+
+function makePlayerMove(from, to, promotion) {
+  const result = game.move({ from, to, promotion });
+  if (!result) return;
+  lastMove = { from, to };
+  selected = null;
+  playSound(soundFor(result));
+  render();
+  maybeEngineMove();
+}
+
+function askPromotion(from, to) {
+  const box = document.getElementById("promoChoices");
+  box.innerHTML = "";
+  ["q", "r", "b", "n"].forEach((p) => {
+    const b = document.createElement("button");
+    b.textContent = GLYPH[p] + "\uFE0E";
+    b.setAttribute("aria-label", "Promote to " + p);
+    b.onclick = () => { document.getElementById("promo").classList.remove("open"); makePlayerMove(from, to, p); };
+    box.appendChild(b);
+  });
+  document.getElementById("promo").classList.add("open");
+}
+
+function newGame() {
+  if (engine) engine.postMessage("stop");
+  thinking = false;
+  game.reset();
+  selected = null;
+  lastMove = null;
+  playerColor = document.getElementById("side").value;
+  orientation = playerColor;
+  playSound("start");
+  if (engine) { engine.postMessage("ucinewgame"); applyLevel(); }
+  render();
+  maybeEngineMove();
+}
+
+document.getElementById("newBtn").onclick = newGame;
+document.getElementById("side").onchange = newGame;
+document.getElementById("level").onchange = () => { if (engine) applyLevel(); };
+document.getElementById("muteBtn").onclick = function () {
+  soundOn = !soundOn;
+  this.textContent = "Sound: " + (soundOn ? "on" : "off");
+  if (soundOn) playSound("move");
+};
+document.getElementById("flipBtn").onclick = () => { orientation = orientation === "w" ? "b" : "w"; render(); };
+document.getElementById("undoBtn").onclick = () => {
+  if (thinking) return;
+  // Undo the engine's reply and the player's move together
+  if (game.turn() === playerColor) { game.undo(); }
+  game.undo();
+  if (game.turn() !== playerColor) game.undo();
+  selected = null; lastMove = null;
+  render();
+};
+
+render();
+startEngine();
+setTimeout(function(){ if(!engineReady) statusEl.textContent = "Engine is not responding (waited 20 s). Press F12, open Console, and check for red errors."; }, 20000);
+</script>
+</body>
+</html>

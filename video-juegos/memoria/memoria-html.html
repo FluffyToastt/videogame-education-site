@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memoria HTML</title>
+<style>
+/* Paleta de la página (misma que stylesheet.css) */
+:root{
+  --papel:#f3f6fb; --tinta:#17233f; --naranja:#e4874a;
+  --blanco:#ffffff; --borde:#d3dbe8; --amarillo:#ffb400;
+  --mono:ui-monospace,"Cascadia Code",Consolas,"Courier New",monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  position:relative;display:flex;flex-direction:column;overflow:hidden;
+  background:radial-gradient(circle at 30% 10%,#22325a,var(--tinta));color:var(--blanco);
+  font-family:"Atkinson Hyperlegible",Arial,sans-serif;font-size:16px;
+  -webkit-user-select:none;user-select:none;
+}
+
+/* Barra superior */
+.top{flex:none;display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:2px solid var(--naranja)}
+.top h1{font-family:var(--mono);font-size:1.05rem;margin-right:auto}
+.levels{display:flex;gap:6px}
+.stats{display:flex;gap:14px;font-size:.9rem;margin-left:auto}
+.stats b{color:var(--amarillo)}
+
+.btn{
+  min-height:36px;min-width:36px;padding:6px 14px;border-radius:8px;
+  border:2px solid var(--borde);background:transparent;color:var(--blanco);
+  font:inherit;font-weight:700;cursor:pointer;
+}
+.btn:hover{border-color:var(--naranja)}
+.btn:focus-visible,.card:focus-visible{outline:3px solid var(--amarillo);outline-offset:2px}
+.btn[aria-pressed="true"],.btn.main{background:var(--naranja);border-color:var(--naranja);color:var(--tinta)}
+
+/* Tablero */
+.area{flex:1;min-height:0;overflow:auto;padding:10px}
+.board{
+  display:grid;gap:8px;height:100%;
+  grid-template-columns:repeat(var(--c,4),1fr);
+  grid-template-rows:repeat(var(--r,2),minmax(70px,1fr));
+}
+.card{
+  position:relative;display:block;min-width:0;min-height:0;
+  border:0;background:none;font:inherit;cursor:pointer;
+  perspective:700px;container-type:size;
+}
+.inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .45s}
+.card.up .inner{transform:rotateY(180deg)}
+.face{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  padding:6px;border-radius:10px;text-align:center;overflow:hidden;overflow-wrap:anywhere;
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;
+}
+.back{
+  background:var(--naranja);color:var(--tinta);
+  font-family:var(--mono);font-weight:700;font-size:clamp(14px,24cqmin,34px);
+  box-shadow:inset 0 0 0 3px rgba(23,35,63,.25);
+}
+.front{transform:rotateY(180deg);color:var(--tinta);border-left:6px solid var(--naranja)}
+.front.tag{background:var(--blanco);font-family:var(--mono);font-weight:700;font-size:clamp(13px,19cqmin,30px)}
+.front.mean{background:var(--papel);border-left-color:var(--borde);font-size:clamp(10.5px,12cqmin,20px);line-height:1.25}
+.card.done .front{background:var(--amarillo);border-left-color:var(--tinta)}
+.card.done{cursor:default}
+.card.bad{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+
+/* Barra inferior: la esquina derecha queda libre para el icono amarillo de pantalla completa */
+.bottom{
+  flex:none;display:flex;align-items:center;gap:10px;min-height:46px;
+  padding:6px 64px 6px 10px;border-top:1px solid rgba(255,255,255,.2);
+}
+#msg{flex:1;min-width:0;font-size:.9rem;line-height:1.3}
+
+/* Pantalla de victoria */
+.ov{position:absolute;inset:0;z-index:5;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(23,35,63,.9)}
+.ov.show{display:flex}
+.panel{
+  max-width:320px;padding:16px 18px;text-align:center;
+  background:var(--blanco);color:var(--tinta);
+  border:3px solid var(--tinta);border-radius:8px;box-shadow:6px 6px 0 var(--amarillo);
+}
+.panel h2{font-size:1.3rem;margin-bottom:6px}
+.panel p{font-size:.95rem;margin-bottom:12px}
+.panel .btn{color:var(--tinta);border-color:var(--tinta);margin:3px}
+.panel .btn.main{background:var(--naranja);border-color:var(--tinta)}
+
+@media (max-width:480px){.top h1{display:none}}
+@media (prefers-reduced-motion:reduce){.inner{transition:none}.card.bad{animation:none}}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <h1>Memoria HTML</h1>
+  <div class="levels" role="group" aria-label="Nivel">
+    <button class="btn" id="l0" aria-label="Nivel 1" onclick="start(0)">1</button>
+    <button class="btn" id="l1" aria-label="Nivel 2" onclick="start(1)">2</button>
+    <button class="btn" id="l2" aria-label="Nivel 3" onclick="start(2)">3</button>
+  </div>
+  <div class="stats">
+    <span>Intentos <b id="tr">0</b></span>
+    <span>Pares <b id="pr">0/4</b></span>
+  </div>
+</div>
+
+<div class="area" id="area"><div class="board" id="board"></div></div>
+
+<div class="bottom">
+  <button class="btn" onclick="start(level)">Reiniciar</button>
+  <p id="msg" role="status" aria-live="polite"></p>
+</div>
+
+<div class="ov" id="ov">
+  <div class="panel" role="dialog" aria-labelledby="wt">
+    <h2 id="wt">¡Lo lograste!</h2>
+    <p id="wmsg"></p>
+    <button class="btn main" id="next" onclick="start(level+1)">Siguiente nivel</button>
+    <button class="btn" id="again" onclick="start(level)">Jugar de nuevo</button>
+  </div>
+</div>
+
+<script>
+// Cada par: [etiqueta o atributo, su función]
+const BASIC=[
+  ['<h1>','Título principal'],
+  ['<p>','Un párrafo de texto'],
+  ['<a>','Crea un enlace'],
+  ['<img>','Muestra una imagen'],
+  ['<ul>','Lista con viñetas'],
+  ['<button>','Un botón para presionar']
+];
+const MID=[
+  ['<div>','Caja para agrupar contenido'],
+  ['<header>','Encabezado de la página'],
+  ['<footer>','Pie de la página'],
+  ['<nav>','Menú de navegación'],
+  ['href=""','Destino de un enlace'],
+  ['alt=""','Describe una imagen'],
+  ['src=""','Ubicación del archivo']
+];
+const ADV=[
+  ['<iframe>','Incrusta otra página'],
+  ['<details>','Cuadro desplegable'],
+  ['class=""','Nombre para aplicar CSS'],
+  ['id=""','Nombre único del elemento'],
+  ['lang=""','Idioma de la página']
+];
+const LEVELS=[
+  {n:4,pool:BASIC,peek:3},
+  {n:6,pool:[...BASIC,...MID],peek:4},
+  {n:8,pool:[...BASIC,...MID,...ADV],peek:5}
+];
+
+const $=id=>document.getElementById(id);
+const board=$('board');
+let level=0,cards=[],first=null,lock=true,tries=0,found=0,timer=null,seq=0;
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function best(l){try{return +localStorage.getItem('memhtml'+l)||0}catch(e){return 0}}
+function saveBest(l,v){try{localStorage.setItem('memhtml'+l,v)}catch(e){}}
+function say(t){$('msg').textContent=t}
+function stats(){$('tr').textContent=tries;$('pr').textContent=found+'/'+LEVELS[level].n}
+
+function label(c,up){return up?(c.kind==='tag'?'Etiqueta: ':'Función: ')+c.text:'Carta boca abajo'}
+function setUp(el,up){el.classList.toggle('up',up);el.setAttribute('aria-label',label(cards[el.dataset.i],up))}
+
+function layout(){
+  const n=cards.length;if(!n)return;
+  const W=$('area').clientWidth-20,H=$('area').clientHeight-20,g=8;
+  let bc=4,bs=-1;
+  for(const c of [2,3,4,5,6,8]){
+    if(n%c)continue;
+    const r=n/c,cw=(W-g*(c-1))/c,ch=(H-g*(r-1))/r,s=Math.min(cw/1.3,ch);
+    if(s>bs){bs=s;bc=c}
+  }
+  board.style.setProperty('--c',bc);
+  board.style.setProperty('--r',n/bc);
+}
+
+function draw(){
+  board.innerHTML='';
+  cards.forEach((c,i)=>{
+    const b=document.createElement('button');
+    b.type='button';b.className='card up';b.dataset.i=i;
+    b.innerHTML='<span class="inner"><span class="face back" aria-hidden="true"></span><span class="face front"></span></span>';
+    b.querySelector('.back').textContent='</>';
+    const f=b.querySelector('.front');
+    f.className='face front '+c.kind;f.textContent=c.text;
+    b.setAttribute('aria-label',label(c,true));
+    b.onclick=()=>flip(i);
+    board.appendChild(b);
+  });
+  layout();
+}
+
+function start(l){
+  if(l>2)l=2;
+  level=l;seq++;clearTimeout(timer);
+  const cfg=LEVELS[l],my=seq;
+  const pairs=shuffle(cfg.pool.slice()).slice(0,cfg.n);
+  cards=shuffle(pairs.flatMap(([t,m],i)=>[{id:i,kind:'tag',text:t},{id:i,kind:'mean',text:m}]));
+  first=null;tries=0;found=0;lock=true;
+  $('ov').classList.remove('show');
+  [0,1,2].forEach(k=>$('l'+k).setAttribute('aria-pressed',k===l));
+  draw();stats();
+  // Fase de memorizar: las cartas se muestran unos segundos
+  let left=cfg.peek;
+  say('¡Memoriza! Se voltean en '+left+' s');
+  const tick=()=>{
+    if(my!==seq)return;
+    left--;
+    if(left>0){say('¡Memoriza! Se voltean en '+left+' s');timer=setTimeout(tick,1000)}
+    else{[...board.children].forEach(e=>setUp(e,false));lock=false;say('Une cada etiqueta con su función.')}
+  };
+  timer=setTimeout(tick,1000);
+}
+
+function flip(i){
+  const b=board.children[i],c=cards[i];
+  if(lock||b.classList.contains('up'))return;
+  setUp(b,true);
+  if(first===null){first=i;return}
+  const a=first;first=null;tries++;
+  if(cards[a].id===c.id){
+    [a,i].forEach(k=>board.children[k].classList.add('done'));
+    found++;stats();
+    const tag=c.kind==='tag'?c:cards[a],mean=c.kind==='mean'?c:cards[a];
+    say('¡Pareja! '+tag.text+' → '+mean.text);
+    if(found===LEVELS[level].n)setTimeout(win,900);
+  }else{
+    stats();lock=true;
+    say('No coinciden. Fíjate dónde están.');
+    [a,i].forEach(k=>board.children[k].classList.add('bad'));
+    const my=seq;
+    timer=setTimeout(()=>{
+      if(my!==seq)return;
+      [a,i].forEach(k=>{const e=board.children[k];e.classList.remove('bad');setUp(e,false)});
+      lock=false;
+    },1100);
+  }
+}
+
+function win(){
+  const b=best(level);let rec;
+  if(!b||tries<b){saveBest(level,tries);rec=b?'¡Nuevo récord!':'Guardamos tu primer récord.'}
+  else rec='Tu récord es '+b+' intentos.';
+  $('wmsg').textContent='Encontraste las '+LEVELS[level].n+' parejas en '+tries+' intentos. '+rec;
+  const last=level>=2;
+  $('next').style.display=last?'none':'';
+  $('ov').classList.add('show');
+  (last?$('again'):$('next')).focus();
+}
+
+addEventListener('resize',layout);
+start(0);
+</script>
+</body>
+</html>

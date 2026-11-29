@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Taller de Stop Motion</title>
+<style>
+  :root {
+    --papel: #f3f6fb;
+    --tinta: #17233f;
+    --naranja: #e4874a;
+    --blanco: #ffffff;
+    --borde: #d3dbe8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body { height: 100%; }
+
+  body {
+    background: var(--papel);
+    color: var(--tinta);
+    font-family: "Atkinson Hyperlegible", Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.3;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .barra {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+  }
+
+  .grupo { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+  .campo { display: flex; align-items: center; gap: 6px; }
+  .campo input[type="range"] { width: 90px; accent-color: var(--naranja); }
+  .campo input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--naranja); }
+  .campo output { min-width: 2ch; font-variant-numeric: tabular-nums; }
+
+  button {
+    font: inherit;
+    color: inherit;
+    background: var(--blanco);
+    border: 2px solid var(--borde);
+    border-radius: 8px;
+    padding: 6px 10px;
+    min-height: 38px;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) { border-color: var(--naranja); }
+  button[aria-pressed="true"] { border-color: var(--naranja); background: #fdf0e6; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .primario { background: var(--tinta); color: #fff; border-color: var(--tinta); }
+  .primario:hover:not(:disabled) { background: #25355f; }
+
+  :focus-visible { outline: 3px solid var(--naranja); outline-offset: 2px; }
+
+  .color {
+    width: 30px;
+    height: 30px;
+    min-height: 0;
+    padding: 0;
+    border-radius: 50%;
+    border: 3px solid #fff;
+    box-shadow: 0 0 0 1px var(--borde);
+  }
+  .color:hover:not(:disabled) { border-color: #fff; box-shadow: 0 0 0 2px var(--naranja); }
+  .color[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 3px var(--tinta); }
+
+  input[type="color"] {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 2px solid var(--borde);
+    border-radius: 8px;
+    background: var(--blanco);
+    cursor: pointer;
+  }
+
+  .escenario {
+    flex: 1 1 0;
+    min-height: 200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #e5ebf5;
+    border-radius: 8px;
+    overflow: hidden;
+    padding: 8px;
+  }
+
+  #lienzo {
+    background: #fff;
+    border-radius: 4px;
+    box-shadow: 0 2px 8px rgba(23, 35, 63, 0.18);
+    touch-action: none;
+    cursor: crosshair;
+    display: block;
+  }
+
+  .linea {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 4px 2px 6px;
+  }
+
+  .cuadro {
+    position: relative;
+    flex: none;
+    padding: 2px;
+    min-height: 0;
+    border-radius: 6px;
+  }
+  .cuadro canvas { display: block; width: 88px; height: 50px; border-radius: 3px; background: #fff; }
+  .cuadro .num {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    font-size: 11px;
+    line-height: 1;
+    background: var(--tinta);
+    color: #fff;
+    border-radius: 4px;
+    padding: 2px 4px;
+  }
+  .cuadro.activo { border-color: var(--naranja); box-shadow: 0 0 0 2px var(--naranja); }
+
+  .estado { font-size: 13px; min-height: 1.2em; }
+
+  @media (max-width: 600px) {
+    body { padding: 6px; gap: 6px; font-size: 14px; }
+    .campo input[type="range"] { width: 70px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="barra" role="toolbar" aria-label="Herramientas de dibujo">
+  <div class="grupo">
+    <button type="button" id="lapiz" aria-pressed="true">Lápiz</button>
+    <button type="button" id="borrador" aria-pressed="false">Borrador</button>
+  </div>
+  <div class="grupo" id="colores" role="group" aria-label="Colores"></div>
+  <label class="campo">
+    <span>Grosor</span>
+    <input type="range" id="grosor" min="1" max="40" value="6">
+    <output id="grosorOut">6</output>
+  </label>
+  <div class="grupo">
+    <button type="button" id="deshacer">Deshacer</button>
+    <button type="button" id="limpiar">Limpiar cuadro</button>
+  </div>
+</div>
+
+<div class="escenario" id="escenario">
+  <canvas id="lienzo" role="img" aria-label="Lienzo de dibujo para el cuadro actual"></canvas>
+</div>
+
+<div class="barra" role="toolbar" aria-label="Controles de la animación">
+  <div class="grupo">
+    <button type="button" id="nuevo" class="primario">+ Nuevo cuadro</button>
+    <button type="button" id="duplicar">Duplicar</button>
+    <button type="button" id="eliminar">Eliminar</button>
+  </div>
+  <div class="grupo">
+    <button type="button" id="reproducir" class="primario">▶ Reproducir</button>
+    <label class="campo">
+      <span>Velocidad</span>
+      <input type="range" id="fps" min="1" max="12" value="6">
+      <output id="fpsOut">6 cuadros/s</output>
+    </label>
+  </div>
+  <label class="campo">
+    <input type="checkbox" id="cebolla" checked>
+    <span>Ver cuadro anterior</span>
+  </label>
+  <button type="button" id="exportar">Descargar video</button>
+</div>
+
+<div class="linea" id="linea" aria-label="Cuadros de la animación"></div>
+
+<p class="estado" id="estado" role="status" aria-live="polite">Dibuja algo, pulsa «Nuevo cuadro», cambia un poquito el dibujo y repite. ¡Luego pulsa «Reproducir»!</p>
+
+<script>
+(() => {
+  'use strict';
+
+  const W = 960;
+  const H = 540;
+  const MAX_FRAMES = 30;
+  const MAX_UNDO = 10;
+  const COLORS = [
+    { n: 'Azul oscuro', c: '#17233f' },
+    { n: 'Naranja', c: '#e4874a' },
+    { n: 'Rojo', c: '#d64545' },
+    { n: 'Amarillo', c: '#f2c230' },
+    { n: 'Verde', c: '#3aa66b' },
+    { n: 'Azul', c: '#3a7bd5' },
+    { n: 'Morado', c: '#8e5bd0' },
+    { n: 'Marrón', c: '#8a5a3c' }
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const view = $('lienzo');
+  const vctx = view.getContext('2d');
+  view.width = W;
+  view.height = H;
+
+  const stage = $('escenario');
+  const timeline = $('linea');
+  const statusEl = $('estado');
+  const btnPen = $('lapiz');
+  const btnEraser = $('borrador');
+  const colorBox = $('colores');
+  const sizeIn = $('grosor');
+  const sizeOut = $('grosorOut');
+  const btnUndo = $('deshacer');
+  const btnClear = $('limpiar');
+  const btnNew = $('nuevo');
+  const btnDup = $('duplicar');
+  const btnDel = $('eliminar');
+  const btnPlay = $('reproducir');
+  const fpsIn = $('fps');
+  const fpsOut = $('fpsOut');
+  const onionIn = $('cebolla');
+  const btnExport = $('exportar');
+
+  const frames = [];
+  let cur = 0;
+  let tool = 'pen';
+  let color = COLORS[0].c;
+  let size = 6;
+  let fps = 6;
+  let onion = true;
+  let playing = false;
+  let busy = false;
+  let timer = null;
+  let undoStack = [];
+  let drawing = false;
+  let last = null;
+  const swatches = [];
+
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const say = (msg) => { statusEl.textContent = msg; };
+
+  /* ---------- Cuadros ---------- */
+
+  function makeFrame() {
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    return { canvas: c, ctx: c.getContext('2d'), thumb: null, btn: null };
+  }
+
+  function drawThumb(f) {
+    if (!f.thumb) return;
+    const t = f.thumb.getContext('2d');
+    t.fillStyle = '#fff';
+    t.fillRect(0, 0, f.thumb.width, f.thumb.height);
+    t.drawImage(f.canvas, 0, 0, f.thumb.width, f.thumb.height);
+  }
+
+  function markSelected() {
+    frames.forEach((f, i) => {
+      const on = i === cur;
+      f.btn.classList.toggle('activo', on);
+      if (on) {
+        f.btn.setAttribute('aria-current', 'true');
+        f.btn.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+      } else {
+        f.btn.removeAttribute('aria-current');
+      }
+    });
+  }
+
+  function buildTimeline() {
+    timeline.textContent = '';
+    frames.forEach((f, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cuadro';
+      b.setAttribute('aria-label', 'Cuadro ' + (i + 1));
+      const t = document.createElement('canvas');
+      t.width = 176;
+      t.height = 100;
+      const n = document.createElement('span');
+      n.className = 'num';
+      n.textContent = String(i + 1);
+      b.append(t, n);
+      b.addEventListener('click', () => {
+        if (busy) return;
+        if (playing) stopPlay();
+        select(i);
+      });
+      f.btn = b;
+      f.thumb = t;
+      timeline.append(b);
+      drawThumb(f);
+    });
+    markSelected();
+  }
+
+  function render() {
+    vctx.fillStyle = '#fff';
+    vctx.fillRect(0, 0, W, H);
+    if (onion && !playing && !busy && cur > 0) {
+      vctx.globalAlpha = 0.3;
+      vctx.drawImage(frames[cur - 1].canvas, 0, 0);
+      vctx.globalAlpha = 1;
+    }
+    vctx.drawImage(frames[cur].canvas, 0, 0);
+  }
+
+  function select(i) {
+    cur = i;
+    render();
+    markSelected();
+    if (!playing) say('Cuadro ' + (i + 1) + ' de ' + frames.length);
+  }
+
+  function addFrame(copy) {
+    if (busy) return;
+    if (frames.length >= MAX_FRAMES) {
+      say('Llegaste al máximo de ' + MAX_FRAMES + ' cuadros.');
+      return;
+    }
+    if (playing) stopPlay();
+    const f = makeFrame();
+    if (copy) f.ctx.drawImage(frames[cur].canvas, 0, 0);
+    frames.splice(cur + 1, 0, f);
+    cur += 1;
+    buildTimeline();
+    render();
+    say((copy ? 'Cuadro duplicado. ' : 'Cuadro nuevo. ') + 'Cuadro ' + (cur + 1) + ' de ' + frames.length);
+  }
+
+  function removeFrame() {
+    if (busy) return;
+    if (playing) stopPlay();
+    if (frames.length === 1) {
+      clearFrame();
+      return;
+    }
+    const f = frames[cur];
+    undoStack = undoStack.filter((e) => e.frame !== f);
+    frames.splice(cur, 1);
+    cur = Math.min(cur, frames.length - 1);
+    buildTimeline();
+    render();
+    say('Cuadro eliminado. Ahora hay ' + frames.length + '.');
+  }
+
+  /* ---------- Dibujo ---------- */
+
+  function pushUndo() {
+    const f = frames[cur];
+    undoStack.push({ frame: f, data: f.ctx.getImageData(0, 0, W, H) });
+    if (undoStack.length > MAX_UNDO) undoStack.shift();
+  }
+
+  function undo() {
+    if (playing || busy) return;
+    const e = undoStack.pop();
+    if (!e) {
+      say('No hay nada que deshacer.');
+      return;
+    }
+    const i = frames.indexOf(e.frame);
+    if (i < 0) {
+      undo();
+      return;
+    }
+    e.frame.ctx.putImageData(e.data, 0, 0);
+    drawThumb(e.frame);
+    select(i);
+  }
+
+  function clearFrame() {
+    if (playing || busy) return;
+    pushUndo();
+    const f = frames[cur];
+    f.ctx.clearRect(0, 0, W, H);
+    drawThumb(f);
+    render();
+    say('Cuadro limpiado. Puedes deshacer.');
+  }
+
+  function segment(a, b) {
+    const ctx = frames[cur].ctx;
+    ctx.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = tool === 'eraser' ? size * 2 : size;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+  }
+
+  function pos(e) {
+    const r = view.getBoundingClientRect();
+    return {
+      x: (e.clientX - r.left) * (W / r.width),
+      y: (e.clientY - r.top) * (H / r.height)
+    };
+  }
+
+  function endStroke() {
+    if (!drawing) return;
+    drawing = false;
+    last = null;
+    const f = frames[cur];
+    f.ctx.globalCompositeOperation = 'source-over';
+    drawThumb(f);
+  }
+
+  view.addEventListener('pointerdown', (e) => {
+    if (playing || busy) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    view.setPointerCapture(e.pointerId);
+    pushUndo();
+    drawing = true;
+    last = pos(e);
+    segment(last, { x: last.x + 0.01, y: last.y });
+    render();
+  });
+
+  view.addEventListener('pointermove', (e) => {
+    if (!drawing) return;
+    const p = pos(e);
+    segment(last, p);
+    last = p;
+    render();
+  });
+
+  view.addEventListener('pointerup', endStroke);
+  view.addEventListener('pointercancel', endStroke);
+  view.addEventListener('lostpointercapture', endStroke);
+
+  /* ---------- Herramientas ---------- */
+
+  function setTool(t) {
+    tool = t;
+    btnPen.setAttribute('aria-pressed', String(t === 'pen'));
+    btnEraser.setAttribute('aria-pressed', String(t === 'eraser'));
+  }
+
+  function setColor(c, btn) {
+    color = c;
+    swatches.forEach((s) => s.setAttribute('aria-pressed', String(s === btn)));
+    setTool('pen');
+  }
+
+  COLORS.forEach((item, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'color';
+    b.style.background = item.c;
+    b.setAttribute('aria-label', item.n);
+    b.setAttribute('aria-pressed', String(i === 0));
+    b.addEventListener('click', () => setColor(item.c, b));
+    swatches.push(b);
+    colorBox.append(b);
+  });
+
+  const custom = document.createElement('input');
+  custom.type = 'color';
+  custom.value = '#17233f';
+  custom.setAttribute('aria-label', 'Color personalizado');
+  custom.addEventListener('input', () => setColor(custom.value, null));
+  colorBox.append(custom);
+
+  btnPen.addEventListener('click', () => setTool('pen'));
+  btnEraser.addEventListener('click', () => setTool('eraser'));
+
+  sizeIn.addEventListener('input', () => {
+    size = Number(sizeIn.value);
+    sizeOut.textContent = String(size);
+  });
+
+  btnUndo.addEventListener('click', undo);
+  btnClear.addEventListener('click', clearFrame);
+  btnNew.addEventListener('click', () => addFrame(false));
+  btnDup.addEventListener('click', () => addFrame(true));
+  btnDel.addEventListener('click', removeFrame);
+
+  onionIn.addEventListener('change', () => {
+    onion = onionIn.checked;
+    render();
+  });
+
+  /* ---------- Reproducción ---------- */
+
+  function tick() {
+    if (!playing) return;
+    timer = setTimeout(() => {
+      select((cur + 1) % frames.length);
+      tick();
+    }, 1000 / fps);
+  }
+
+  function stopPlay() {
+    playing = false;
+    clearTimeout(timer);
+    btnPlay.textContent = '▶ Reproducir';
+    render();
+    say('Cuadro ' + (cur + 1) + ' de ' + frames.length);
+  }
+
+  function startPlay() {
+    if (busy) return;
+    if (frames.length < 2) {
+      say('Necesitas al menos 2 cuadros para reproducir la animación.');
+      return;
+    }
+    playing = true;
+    btnPlay.textContent = '⏸ Pausar';
+    if (cur === frames.length - 1) cur = 0;
+    render();
+    markSelected();
+    say('Reproduciendo…');
+    tick();
+  }
+
+  btnPlay.addEventListener('click', () => (playing ? stopPlay() : startPlay()));
+
+  fpsIn.addEventListener('input', () => {
+    fps = Number(fpsIn.value);
+    fpsOut.textContent = fps + (fps === 1 ? ' cuadro/s' : ' cuadros/s');
+  });
+
+  /* ---------- Exportar video ---------- */
+
+  async function exportVideo() {
+    if (busy) return;
+    if (frames.length < 2) {
+      say('Necesitas al menos 2 cuadros para crear un video.');
+      return;
+    }
+    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
+      say('Tu navegador no puede grabar el video. Prueba con Chrome, Edge o Firefox.');
+      return;
+    }
+    const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4']
+      .find((t) => MediaRecorder.isTypeSupported(t));
+    if (!mime) {
+      say('Tu navegador no puede grabar el video. Prueba con Chrome, Edge o Firefox.');
+      return;
+    }
+    if (playing) stopPlay();
+    busy = true;
+    btnExport.disabled = true;
+    say('Grabando el video… espera un momento.');
+    try {
+      const off = document.createElement('canvas');
+      off.width = W;
+      off.height = H;
+      const octx = off.getContext('2d');
+      octx.fillStyle = '#fff';
+      octx.fillRect(0, 0, W, H);
+      const rec = new MediaRecorder(off.captureStream(), { mimeType: mime });
+      const chunks = [];
+      rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+      const stopped = new Promise((res) => { rec.onstop = res; });
+      rec.start();
+      const delay = 1000 / fps;
+      for (const f of frames) {
+        octx.fillStyle = '#fff';
+        octx.fillRect(0, 0, W, H);
+        octx.drawImage(f.canvas, 0, 0);
+        await sleep(delay);
+      }
+      rec.stop();
+      await stopped;
+      const blob = new Blob(chunks, { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'mi-animacion.' + (mime.indexOf('mp4') >= 0 ? 'mp4' : 'webm');
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      say('¡Video descargado!');
+    } catch (err) {
+      say('No se pudo crear el video. Intenta de nuevo.');
+    } finally {
+      busy = false;
+      btnExport.disabled = false;
+      render();
+    }
+  }
+
+  btnExport.addEventListener('click', exportVideo);
+
+  /* ---------- Teclado ---------- */
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      undo();
+      return;
+    }
+    if (e.target && e.target.tagName === 'INPUT') return;
+    if (playing || busy) return;
+    if (e.key === 'ArrowLeft' && cur > 0) select(cur - 1);
+    if (e.key === 'ArrowRight' && cur < frames.length - 1) select(cur + 1);
+  });
+
+  /* ---------- Tamaño del lienzo ---------- */
+
+  function fit() {
+    const r = stage.getBoundingClientRect();
+    const s = Math.max(0.1, Math.min((r.width - 16) / W, (r.height - 16) / H));
+    view.style.width = Math.floor(W * s) + 'px';
+    view.style.height = Math.floor(H * s) + 'px';
+  }
+
+  if (window.ResizeObserver) new ResizeObserver(fit).observe(stage);
+  window.addEventListener('resize', fit);
+
+  /* ---------- Inicio ---------- */
+
+  frames.push(makeFrame());
+  buildTimeline();
+  render();
+  fit();
+})();
+</script>
+</body>
+</html>

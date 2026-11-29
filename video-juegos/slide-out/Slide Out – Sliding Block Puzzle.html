@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Slide Out – Sliding Block Puzzle</title>
+<style>
+:root{--bg1:#22325a;--bg2:#17233f;--ink:#f3f6fb;--board:#c98a46;--cell:#fbf1de;--cell2:#efe0c2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg1:#22325a;--bg2:#17233f;--ink:#f3f6fb;--cell:#e9d8b6;--cell2:#d9c59f}}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:radial-gradient(circle at 30% 10%,var(--bg1),var(--bg2));display:flex;flex-direction:column;align-items:center;padding:14px 12px 24px;-webkit-user-select:none;user-select:none}
+h1{margin:4px 0 2px;font-size:1.8rem;letter-spacing:.5px}
+.sub{margin:0 0 10px;font-size:.75rem;letter-spacing:2px;text-transform:uppercase;opacity:.8}
+.levels{display:flex;gap:8px;margin-bottom:10px}
+.levels button{width:40px;height:40px;border-radius:50%;border:2px solid #8a5424;background:#e6b66f;color:#4a2c10;font-weight:700;font-size:1rem;cursor:pointer}
+.levels button.rb{width:auto;height:auto;border-radius:12px;padding:8px 12px;font-size:.85rem}
+.levels button.on{background:#2f7be0;color:#fff;border-color:#1a4e9c}
+.levels button .s{display:block;font-size:.5rem;line-height:.6;color:#c88a00}
+.stats{display:flex;gap:18px;margin-bottom:10px;font-weight:600}
+.frame{position:relative;padding:12px;border-radius:22px;background:linear-gradient(145deg,#d99a55,#a86a2c);box-shadow:0 8px 20px rgba(0,0,0,.35),inset 0 2px 3px rgba(255,255,255,.4)}
+#grid{position:relative;width:calc(var(--c)*6);height:calc(var(--c)*6);border-radius:10px;touch-action:none;
+background:var(--cell);background-image:linear-gradient(var(--cell2) 2px,transparent 2px),linear-gradient(90deg,var(--cell2) 2px,transparent 2px);background-size:var(--c) var(--c);box-shadow:inset 0 3px 8px rgba(0,0,0,.3)}
+.exit{position:absolute;right:-12px;top:calc(12px + var(--c)*2 + 4px);width:14px;height:calc(var(--c) - 8px);background:var(--cell);border-radius:0 6px 6px 0}
+.blk{position:absolute;border-radius:10px;cursor:grab;touch-action:none;transition:left .12s,top .12s;
+background:linear-gradient(160deg,#e9b974,#bf8140);box-shadow:0 3px 5px rgba(0,0,0,.4),inset 0 2px 2px rgba(255,255,255,.45),inset 0 -2px 3px rgba(0,0,0,.2);border:2px solid #a56a2f;margin:3px}
+.blk.t{background:linear-gradient(160deg,#4a9bff,#1b57c4);border-color:#123f94;display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.7rem;font-weight:800}
+.blk.drag{transition:none;cursor:grabbing;z-index:5}
+.blk.hint{animation:p .6s infinite alternate}
+@keyframes p{to{filter:brightness(1.5);transform:scale(1.04)}}
+.btns{display:flex;gap:10px;margin-top:14px}
+.btns button,.ov button{padding:10px 16px;border-radius:12px;border:2px solid #8a5424;background:#f2c985;color:#4a2c10;font-weight:700;font-size:.95rem;cursor:pointer}
+#msg{min-height:1.4em;margin-top:10px;font-weight:600;text-align:center}
+.ov{position:fixed;inset:0;background:rgba(40,20,5,.65);display:none;align-items:center;justify-content:center;z-index:10}
+.ov.show{display:flex}
+.card{background:#fbf1de;color:#4a2c10;padding:26px 34px;border-radius:22px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.card h2{margin:0 0 6px}.stars{font-size:2.6rem;color:#f5a300;letter-spacing:6px}
+</style></head><body>
+<h1>Slide Out</h1><p class="sub">Sliding block puzzle</p>
+<div class="levels" id="lv"></div>
+<div class="levels"><button class="rb" onclick="rnd('easy')">🎲 Easy</button><button class="rb" onclick="rnd('medium')">🎲 Medium</button><button class="rb" onclick="rnd('hard')">🎲 Hard</button></div>
+<div class="stats"><span>Moves: <b id="mv">0</b></span><span>Best par: <b id="par">–</b></span></div>
+<div class="frame" id="frame"><div id="grid"></div><div class="exit"></div></div>
+<div id="msg">Slide the blue block out through the exit →</div>
+<div class="btns"><button id="undo">↶ Undo</button><button id="reset">Restart</button><button id="hint">💡 Hint</button></div>
+<div class="ov" id="ov"><div class="card"><h2>Solved!</h2><div class="stars" id="st"></div><p id="res"></p><button id="next">Next level</button></div></div>
+<script>
+// block: [row, col, length, dir ('h'|'v')] — first block is the blue one on row 2
+const LEVELS=[
+ [[2,0,2,'h'],[1,3,2,'v'],[2,5,2,'v']],
+ [[2,1,2,'h'],[1,3,3,'v'],[4,3,2,'h'],[5,3,2,'h']],
+ [[2,0,2,'h'],[0,2,3,'v'],[2,4,3,'v'],[3,2,2,'h'],[5,0,2,'h']],
+ [[2,0,2,'h'],[1,2,3,'v'],[0,4,2,'h'],[2,4,2,'v'],[1,5,2,'v'],[4,2,2,'h'],[5,1,2,'h']]
+];
+const N=6, grid=document.getElementById('grid'), root=document.documentElement;
+let lvl=0, B=[], pos=[], par=0, moves=0, undoS=[], els=[], cell=60, stars=JSON.parse('[0,0,0,0]'), busy=false;
+function setCell(){const c=Math.min(Math.floor((Math.min(innerWidth,460)-60)/6),72);cell=c;root.style.setProperty('--c',c+'px')}
+function occ(p,skip){const g=Array.from({length:N},()=>Array(N).fill(-1));B.forEach((b,i)=>{if(i===skip)return;for(let k=0;k<b.len;k++){const r=b.h?b.r:p[i]+k,c=b.h?p[i]+k:b.c;if(r<N&&c<N)g[r][c]=i}});return g}
+function range(p,i){const g=occ(p,i),b=B[i];let lo=p[i],hi=p[i];const at=x=>b.h?g[b.r][x]:g[x][b.c];
+ while(lo>0&&at(lo-1)<0)lo--;while(hi+b.len<N&&at(hi+b.len)<0)hi++;
+ if(i===0&&hi+b.len>=N)hi=N;return[lo,hi]}
+function solve(start){const key=p=>p.join(),seen=new Map([[key(start),null]]);let q=[start];
+ while(q.length){if(seen.size>40000)return null;const nq=[];for(const p of q){if(p[0]>=4){const path=[];let k=key(p);while(seen.get(k)){const s=seen.get(k);path.unshift(s.m);k=s.k}return path}
+  for(let i=0;i<B.length;i++){const[lo,hi]=range(p,i);for(let x=lo;x<=Math.min(hi,i?hi:4);x++){if(x===p[i])continue;const n=p.slice();n[i]=x;const k=key(n);if(!seen.has(k)){seen.set(k,{k:key(p),m:[i,x]});nq.push(n)}}}}q=nq}
+ return null}
+let diff=null,curLayout=null;
+function load(n,layout){lvl=n;busy=false;curLayout=layout||null;if(!layout)diff=null;B=(layout||LEVELS[n]).map(([r,c,len,d])=>({r,c,len,h:d==='h'}));pos=B.map(b=>b.h?b.c:b.r);
+ par=solve(pos.slice()).length;moves=0;undoS=[];msg('Slide the blue block out through the exit →');
+ document.getElementById('par').textContent=par;document.getElementById('ov').classList.remove('show');build();stat();lvBtns()}
+function build(){grid.innerHTML='';els=[];B.forEach((b,i)=>{const e=document.createElement('div');e.className='blk'+(i?'':' t');if(!i)e.textContent='»';
+ e.style.width=(b.h?b.len:1)*cell-6+'px';e.style.height=(b.h?1:b.len)*cell-6+'px';grid.appendChild(e);els.push(e);drag(e,i);place(i)});}
+function place(i){const b=B[i],e=els[i];if(!e)return;e.style.left=(b.h?pos[i]:b.c)*cell+'px';e.style.top=(b.h?b.r:pos[i])*cell+'px'}
+function render(){B.forEach((_,i)=>place(i))}
+function drag(e,i){let sx,sy,sp,lo,hi,cur,on=false;
+ e.addEventListener('pointerdown',ev=>{if(busy)return;on=true;e.setPointerCapture(ev.pointerId);sx=ev.clientX;sy=ev.clientY;sp=pos[i];[lo,hi]=range(pos,i);cur=sp;e.classList.add('drag');clearHint()});
+ e.addEventListener('pointermove',ev=>{if(!on)return;const d=(B[i].h?ev.clientX-sx:ev.clientY-sy)/cell;cur=Math.max(lo,Math.min(hi,sp+d));
+  if(B[i].h)e.style.left=cur*cell+'px';else e.style.top=cur*cell+'px'});
+ const end=()=>{if(!on)return;on=false;e.classList.remove('drag');const n=Math.round(cur);if(n!==sp)commit(i,n);else render()};
+ e.addEventListener('pointerup',end);e.addEventListener('pointercancel',end)}
+function commit(i,n){undoS.push(pos.slice());pos[i]=n;moves++;stat();render();if(i===0&&n>=4)win()}
+function win(){busy=true;pos[0]=6;render();const s=moves<=par?3:moves<=par+3?2:1;if(lvl>=0)stars[lvl]=Math.max(stars[lvl],s);
+ setTimeout(()=>{document.getElementById('st').textContent='★'.repeat(s)+'☆'.repeat(3-s);
+  document.getElementById('res').textContent=`${moves} moves (best possible: ${par})`;
+  document.getElementById('next').textContent=diff?'New random puzzle':lvl<LEVELS.length-1?'Next level':'Play again';
+  document.getElementById('ov').classList.add('show');lvBtns()},450)}
+function stat(){document.getElementById('mv').textContent=moves}
+function msg(t){document.getElementById('msg').textContent=t}
+function clearHint(){els.forEach(e=>e.classList.remove('hint'))}
+function lvBtns(){const w=document.getElementById('lv');w.innerHTML='';LEVELS.forEach((_,i)=>{const b=document.createElement('button');b.className=i===lvl?'on':'';
+ b.innerHTML=(i+1)+'<span class="s">'+'★'.repeat(stars[i])+'</span>';b.onclick=()=>load(i);w.appendChild(b)})}
+document.getElementById('undo').onclick=()=>{if(busy||!undoS.length)return;pos=undoS.pop();moves++;stat();render();clearHint()};
+document.getElementById('reset').onclick=()=>load(lvl,curLayout);
+document.getElementById('next').onclick=()=>diff?rnd(diff):load((lvl+1)%LEVELS.length);
+// random puzzle generator: place random blocks, keep only solvable boards that need enough moves
+function gen(d){const cfg={easy:[8,5],medium:[10,8],hard:[12,11]}[d];let best=null,bp=-1;
+ for(let a=0;a<150;a++){const g=Array.from({length:6},()=>Array(6).fill(0)),L=[];
+  const put=(r,c,len,h)=>{for(let k=0;k<len;k++)if(g[h?r:r+k][h?c+k:c])return;for(let k=0;k<len;k++)g[h?r:r+k][h?c+k:c]=1;L.push([r,c,len,h?'h':'v'])};
+  put(2,Math.random()*3|0,2,true);let t=0;
+  while(L.length<cfg[0]&&t++<100){const h=Math.random()<.5,len=Math.random()<.25?3:2,r=Math.random()*6|0,c=Math.random()*6|0;if((h?c+len:c+1)>6||(h?r+1:r+len)>6)continue;put(r,c,len,h)}
+  B=L.map(([r,c,len,x])=>({r,c,len,h:x==='h'}));pos=B.map(b=>b.h?b.c:b.r);const p=solve(pos.slice());
+  if(p&&p.length>bp){bp=p.length;best=L;if(bp>=cfg[1])break}}
+ return best||LEVELS[1]}
+function rnd(d){msg('Generating puzzle…');setTimeout(()=>{const l=gen(d);diff=d;load(-1,l)},30)}
+document.getElementById('hint').onclick=()=>{if(busy)return;clearHint();const p=solve(pos.slice());if(!p||!p.length)return;const[i,x]=p[0];els[i].classList.add('hint');
+ const d=B[i].h?(x>pos[i]?'right':'left'):(x>pos[i]?'down':'up');msg(`Try sliding the glowing block ${d}.`)};
+addEventListener('resize',()=>{setCell();build()});
+setCell();load(0);
+</script></body></html>
