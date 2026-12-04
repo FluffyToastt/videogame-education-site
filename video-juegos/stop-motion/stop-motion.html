@@ -274,7 +274,11 @@
       f.btn.classList.toggle('activo', on);
       if (on) {
         f.btn.setAttribute('aria-current', 'true');
-        f.btn.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+        // Scroll only the timeline itself (scrollIntoView would also scroll the parent page)
+        const l = f.btn.offsetLeft - timeline.offsetLeft;
+        if (l < timeline.scrollLeft) timeline.scrollLeft = l;
+        else if (l + f.btn.offsetWidth > timeline.scrollLeft + timeline.clientWidth)
+          timeline.scrollLeft = l + f.btn.offsetWidth - timeline.clientWidth;
       } else {
         f.btn.removeAttribute('aria-current');
       }
